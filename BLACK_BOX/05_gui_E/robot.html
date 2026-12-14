@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box; }
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+:root {
+  --bb-primary: #6D28D9; --bb-accent: #A78BFA; --bb-tile-soft: rgba(109, 40, 217, .08);
+  --bb-body-1: #FFFFFF; --bb-body-2: #EFEBFB; --bb-body-3: #E6DFF6;
+  --bb-screen: #191233; --bb-eye: #FFFFFF;
+  --bb-shadow: 0 1px 2px rgba(20, 15, 45, .05), 0 10px 30px rgba(20, 15, 45, .07);
+}
+
+html[data-theme="dark"] {
+  --bb-tile-soft: rgba(167, 139, 250, .18); --bb-body-1: #3A3352; --bb-body-2: #2A2439;
+  --bb-body-3: #1F1A2B; --bb-screen: #0A0716; --bb-eye: #EDE9FE;
+}
+
+.bb-bot-rig { position: relative; display: flex; flex-direction: column; align-items: center; width: 210px; cursor: pointer; animation: bbFloat 6.4s cubic-bezier(.45, .05, .4, 1) infinite; }
+.bb-jumper { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; }
+.bb-jumper.is-jumping { animation: bbJump .68s cubic-bezier(.28, .84, .32, 1); }
+.bb-rig { display: flex; flex-direction: column; align-items: center; }
+.bb-headbob { display: flex; flex-direction: column; align-items: center; animation: bbBob 4.6s ease-in-out infinite; }
+
+.bb-halo { position: absolute; top: 6px; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, var(--bb-tile-soft), transparent 70%); }
+.bb-antenna { position: relative; width: 3px; height: 18px; border-radius: 3px; background: var(--bb-accent); }
+.bb-antenna::after { content: ""; position: absolute; top: -9px; left: -5px; width: 13px; height: 13px; border-radius: 50%; background: var(--bb-accent); }
+
+.bb-head {
+  position: relative; z-index: 2; width: 128px; height: 82px; border-radius: 28px;
+  background: linear-gradient(165deg, var(--bb-body-1), var(--bb-body-2)); box-shadow: var(--bb-shadow);
+  transform: translate(var(--bb-lx, 0px), var(--bb-ly, 0px)) rotate(var(--bb-head-tilt, 0deg));
+  transition: transform .18s ease-out;
+}
+
+.bb-neck { width: 22px; height: 26px; margin-top: -5px; border-radius: 6px; background: linear-gradient(180deg, var(--bb-body-2), var(--bb-body-3)); }
+
+.bb-screen { position: absolute; inset: 12px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 20px; background: var(--bb-screen); }
+.bb-eyes { display: flex; gap: 18px; transition: transform .2s ease; }
+.bb-eyes.is-blink { transform: scaleY(.08); }
+.bb-eye { position: relative; width: 20px; height: 20px; border-radius: 50%; background: var(--bb-eye); transition: all .22s ease; }
+.bb-pupil { position: absolute; top: 5.5px; left: 5.5px; width: 9px; height: 9px; border-radius: 50%; background: var(--bb-primary); transform: translate(var(--bb-ex, 0px), var(--bb-ey, 0px)); }
+
+.bb-cheeks { position: absolute; top: 38px; width: 74px; display: flex; justify-content: space-between; pointer-events: none; }
+.bb-blush { width: 11px; height: 6px; border-radius: 50%; background: #F43F5E; opacity: 0; filter: blur(1.5px); transition: opacity .25s ease; }
+
+.bb-mouth { width: 22px; height: 9px; border-bottom: 3px solid var(--bb-accent); border-radius: 0 0 12px 12px; transition: all .25s ease; }
+
+.bb-bot-rig.is-held .bb-blush,
+.bb-bot-rig:hover .bb-blush { opacity: .85; }
+
+.bb-bot-rig.is-held .bb-mouth,
+.bb-bot-rig:hover .bb-mouth {
+  width: 28px;
+  height: 13px;
+  border-bottom: 3.5px solid var(--bb-accent);
+  border-radius: 0 0 16px 16px;
+  background: rgba(167, 139, 250, .2);
+  transform: translateY(1px) scale(1.1);
+}
+
+.bb-bot-rig.is-held .bb-eye,
+.bb-bot-rig:hover .bb-eye {
+  border-radius: 50% 50% 25% 25%;
+  transform: scaleY(.85);
+}
+
+.bb-bot-rig.is-held .bb-head {
+  transform: translateY(-6px) rotate(3deg) !important;
+}
+
+.bb-torso {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+  width: 112px; height: 92px; margin-top: -6px; border-radius: 28px;
+  background: linear-gradient(165deg, var(--bb-body-1), var(--bb-body-3)); box-shadow: var(--bb-shadow);
+  animation: bbTorso 6.4s infinite;
+}
+
+.bb-chest { width: 42px; height: 42px; border-radius: 15px; background: linear-gradient(135deg, var(--bb-primary), var(--bb-accent)); }
+.bb-arm { position: absolute; top: 12px; width: 18px; height: 64px; border-radius: 12px; background: linear-gradient(180deg, var(--bb-body-1), var(--bb-body-3)); transform-origin: 50% 0; }
+.bb-arm.l { left: -14px; animation: bbArmL 3.8s infinite; }
+.bb-arm.r { right: -14px; animation: bbArmR 5.6s infinite; }
+.bb-ground { width: 132px; height: 15px; margin-top: 16px; border-radius: 50%; background: radial-gradient(ellipse, var(--bb-tile-soft), transparent 70%); }
+
+@keyframes bbFloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-15px) rotate(2.2deg); } }
+@keyframes bbJump { 0%, 100% { transform: translateY(0); } 44% { transform: translateY(-42px) scaleY(1.12); } }
+@keyframes bbBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes bbTorso { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.6deg); } }
+@keyframes bbArmL { 0%, 100% { transform: rotate(16deg); } 50% { transform: rotate(-12deg); } }
+@keyframes bbArmR { 0%, 40%, 100% { transform: rotate(14deg); } 52%, 92% { transform: rotate(-120deg); } }
+</style>
+</head>
+<body>
+<div id="bb-robot" class="bb-bot-rig" data-face="happy">
+  <div class="bb-jumper">
+    <div class="bb-rig">
+      <div class="bb-halo"></div>
+      <div class="bb-antenna"></div>
+      <div class="bb-headbob">
+        <div class="bb-head">
+          <div class="bb-screen">
+            <div class="bb-eyes">
+              <div class="bb-eye"><div class="bb-pupil"></div></div>
+              <div class="bb-eye"><div class="bb-pupil"></div></div>
+            </div>
+            <div class="bb-cheeks">
+              <div class="bb-blush l"></div>
+              <div class="bb-blush r"></div>
+            </div>
+            <div class="bb-mouth"></div>
+          </div>
+        </div>
+        <div class="bb-neck"></div>
+      </div>
+      <div class="bb-torso">
+        <div class="bb-arm l"></div>
+        <div class="bb-chest"></div>
+        <div class="bb-arm r"></div>
+      </div>
+    </div>
+  </div>
+  <div class="bb-ground"></div>
+</div>
+
+<script>
+var bot = document.getElementById("bb-robot");
+var jumper = bot.querySelector(".bb-jumper");
+var eyes = bot.querySelector(".bb-eyes");
+
+function jump() {
+  jumper.classList.add("is-jumping");
+  setTimeout(() => jumper.classList.remove("is-jumping"), 700);
+}
+
+function lookAt(x, y) {
+  var r = bot.getBoundingClientRect();
+  var dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height * 0.3);
+  var dist = Math.hypot(dx, dy) || 1, reach = Math.min(5, dist / 20);
+  var clamp = (v, m) => Math.max(-m, Math.min(m, v)).toFixed(2);
+  bot.style.setProperty("--bb-ex", (dx / dist * reach).toFixed(2) + "px");
+  bot.style.setProperty("--bb-ey", (dy / dist * reach).toFixed(2) + "px");
+  bot.style.setProperty("--bb-lx", clamp(dx / 30, 8) + "px");
+  bot.style.setProperty("--bb-ly", clamp(dy / 30, 6) + "px");
+  bot.style.setProperty("--bb-head-tilt", clamp(dx / 90, 6) + "deg");
+}
+
+window.addEventListener("pointerdown", (e) => {
+  if (bot.contains(e.target)) {
+    bot.classList.add("is-held");
+    jump();
+  }
+});
+
+window.addEventListener("pointerup", () => {
+  bot.classList.remove("is-held");
+});
+
+bot.addEventListener("mouseenter", () => {
+  bot.classList.add("is-held");
+});
+
+bot.addEventListener("mouseleave", () => {
+  bot.classList.remove("is-held");
+});
+
+setInterval(() => {
+  eyes.classList.add("is-blink");
+  setTimeout(() => eyes.classList.remove("is-blink"), 140);
+}, 3200);
+
+window.addEventListener("mousemove", (e) => lookAt(e.clientX, e.clientY));
+
+try {
+  if (window.frameElement) {
+    window.parent.document.addEventListener("mousemove", (e) => {
+      var rect = window.frameElement.getBoundingClientRect();
+      lookAt(e.clientX - rect.left, e.clientY - rect.top);
+    });
+  }
+} catch (e) {}
+</script>
+</body>
+</html>
